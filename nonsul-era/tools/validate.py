@@ -400,8 +400,14 @@ def main() -> int:
         if args.book:
             if not at_least(it.get("status"), "verified"):
                 errors[key].append(f"교재 수록 문항인데 status={it.get('status')} (verified 이상 필요)")
-            if (it.get("source") or {}).get("allowed_use") != "full_reproduction":
-                errors[key].append("allowed_use≠full_reproduction — 원문을 교재에 실을 수 없음(출처+자체 해설로 바꿀 것)")
+            src_ = it.get("source") or {}
+            if src_.get("allowed_use") != "full_reproduction":
+                # 대표 결정(2026-11-29): 무료 문제편(edition: free_problems)은 기출 원문을 출처 명시 조건으로 허용.
+                # 대학이 요청하면 즉시 내리고 이 예외를 다시 검토한다. 유료 해설편에는 원문을 싣지 않는다.
+                free_ok = (book.get("edition") == "free_problems" and it.get("origin") in ("past_exam", "mock_exam")
+                           and src_.get("institution") and src_.get("admission_year"))
+                if not free_ok:
+                    errors[key].append("allowed_use≠full_reproduction — 원문을 교재에 실을 수 없음(무료 문제편 edition: free_problems 의 기출만 출처 명시로 허용)")
         metas[iid] = it
         seq = item_seq(iid)
         if it.get("replaces") and item_seq(it["replaces"]):

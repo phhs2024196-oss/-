@@ -29,6 +29,7 @@ curriculum:                      # ●
   version: '2015'                # ● 2015 | 2022 (2027학년도까지 2015)
   subjects: [미적분]              # ● 2015 개정 과목명
   scope_2028: calc2              # ● common | calc2 | geom | unknown
+  subjects_2022: [미적분Ⅱ]        # ○ 2022 개정 과목명(tools/scope2022.py 가 subjects·단원에서 자동 채움). 2028 범위 안/밖은 빌드 때 학교 범위표와 맞대어 계산(YAML에 적지 않음)
   scope_confirmed: true          # ● false = 자동 추정값
   standards:                     # ○ 성취기준(원문 대조 전에는 verified: false)
   - code: 미확인
@@ -38,6 +39,23 @@ curriculum:                      # ●
   behavior_domain: 추론                        # ● (verified 이상) 계산 | 이해 | 추론 | 문제해결
   unit_path: [미적분, 미분법, 도함수의 활용, 최대·최소를 이용한 부등식 증명]   # ○ 4단 계층
   key_concepts: [몫의 미분법, 최댓값, 로그함수의 단조성]                        # ○
+
+comment:                         # ○ 교재 문항 필수(2026-11-24 대표: 사이트 오답 노트 자동 생성). 기생기사 유료 해설편도 이 필드로 집필
+  need: |                        # 필요 개념
+    로그함수의 미분, 함수의 증감과 최댓값
+  takeaway: |                    # 얻어 갈 점
+    두 수의 대소를 함수 하나의 값 비교로 바꾸는 발상
+  caution: |                     # 주의할 점(놓치기 쉬운 조건·경우)
+    양변에 로그를 취할 때 부등호 방향이 유지되는 이유(로그함수 증가)를 적을 것
+  review: |                      # 틀렸다면 다시 볼 것
+    온고지신(개념서) 미분 단원 「함수의 증가·감소」
+  insight: |                     # 시사점(이 문항으로 대학이 보려는 것)
+    익숙한 함수의 그래프 성질을 수 비교에 쓰는 힘
+  extension: |                   # 발전 가능성(바꿔 볼 조건·연결 단원·관련 문항)
+    a^b 와 b^a 대소를 일반 a, b 로 확장(f(x)=ln x/x 의 최댓값 위치 e 와 비교)
+
+book_no: null                    # ○ 교재 수록 번호(교재 확정 시)
+chapter: null                    # ○ 교재 장·패턴
 
 difficulty: {rater: author, p_value: null, n: 0}   # ○ level 을 매긴 주체 + 실측 정답률(판매 후)
 
