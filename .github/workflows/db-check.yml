@@ -1,0 +1,62 @@
+# 기출 DB 검사(validate + sympy 검산)를 세션 밖에서 실행해 토큰을 아낀다.
+# 로그는 공개되므로 요약·FAIL 줄만 출력한다(원본 PDF·비밀값 사용 없음).
+name: db-check
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 검사할 브랜치
+        required: true
+      school:
+        description: 학교 코드(예 KUT). 비우면 전체
+        required: false
+        default: ''
+  push:
+    branches: ['claude/**']
+    paths: ['nonsul-era/items/**', 'nonsul-era/verify/**']
+permissions:
+  contents: read
+concurrency:
+  group: db-check-${{ inputs.ref || github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: nonsul-era/requirements.txt
+      - name: 준비
+        run: pip install -q -r nonsul-era/requirements.txt
+      - name: validate
+        working-directory: nonsul-era
+        env:
+          SCHOOL: ${{ inputs.school }}
+        run: |
+          [[ "$SCHOOL" =~ ^[A-Za-z0-9_-]*$ ]] || { echo "잘못된 학교 코드"; exit 2; }
+          set -o pipefail
+          python3 tools/validate.py "items/${SCHOOL}" > v.log 2>&1; rc=$?
+          grep -E 'ERROR|SUMMARY' v.log | tail -40
+          echo "validate rc=$rc $(grep SUMMARY v.log | tail -1)" >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+      - name: verify
+        if: always()
+        working-directory: nonsul-era
+        env:
+          SCHOOL: ${{ inputs.school }}
+        run: |
+          [[ "$SCHOOL" =~ ^[A-Za-z0-9_-]*$ ]] || exit 2
+          shopt -s nullglob
+          if [ -n "$SCHOOL" ]; then files=(verify/${SCHOOL}-*.py); else files=(verify/*.py); fi
+          [ ${#files[@]} -eq 0 ] && { echo "verify 파일 없음" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
+          bash tools/run_verify.sh "${files[@]}" > r.log 2>&1; rc=$?
+          grep -vE 'rc=0 ' r.log | tail -40
+          echo "verify rc=$rc PASS $(grep -c 'rc=0 ' r.log)/${#files[@]}" >> "$GITHUB_STEP_SUMMARY"
+          grep -vE 'rc=0 ' r.log | head -20 >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
